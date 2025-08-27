@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VibeMontior Observability Demo - Slides</title>
+  <link rel="stylesheet" href="https://unpkg.com/reveal.js@4.5.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://unpkg.com/reveal.js@4.5.0/dist/theme/solarized.css" id="theme">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; }
+    pre { background:#0b1220; color:#d6deeb; padding:12px; border-radius:6px; }
+    .small { font-size:0.85em; opacity:0.9 }
+  </style>
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+
+      <section>
+        <h1>VibeMontior Observability Demo</h1>
+        <p class="small">FastAPI instrumented with Prometheus, Grafana, Jaeger, Loki</p>
+        <aside class="notes">
+          Intro (15s): Say your name, project goal: show request count, latency, logs, and one trace in 5 minutes.
+        </aside>
+      </section>
+
+      <section>
+        <h2>Architecture & Goals</h2>
+        <ul>
+          <li>FastAPI app → /, /health, /slow, /error, /users/{id}, /metrics</li>
+          <li>Prometheus scrapes /metrics → Grafana visualizes</li>
+          <li>OpenTelemetry → Jaeger (traces)</li>
+          <li>Logs → Promtail → Loki → Grafana (Explore / Logs)</li>
+        </ul>
+        <pre>
+App (FastAPI)
+  ├─ /metrics --> Prometheus --> Grafana
+  ├─ OpenTelemetry --> Jaeger (traces)
+  └─ stdout/json --> Promtail --> Loki --> Grafana Logs
+        </pre>
+        <aside class="notes">
+          Architecture (45s): Walk the diagram quickly, one sentence per arrow. Mention goal: correlate metrics, logs, traces.
+        </aside>
+      </section>
+
+      <section>
+        <h2>Demo Steps (commands)</h2>
+        <h3>Start / verify</h3>
+        <pre>cd /home/pendulum/vibemonitor
+# start stack
+docker-compose up -d
+
+# quick checks
+curl -s http://localhost:8000/ | jq
+curl -s http://localhost:8000/metrics | head -n 20</pre>
+
+        <h3>Generate traffic</h3>
+        <pre># short load (1 min)
+python simulate_traffic.py --duration 1 --rate 60
+# burst test
+python simulate_traffic.py --burst</pre>
+
+        <h3>Open UIs</h3>
+        <ul>
+          <li>Grafana: http://localhost:3000 (admin/admin)</li>
+          <li>Prometheus: http://localhost:9090</li>
+          <li>Jaeger: http://localhost:16686</li>
+        </ul>
+        <aside class="notes">
+          Demo (2:00): Run the short traffic script, switch to Grafana to show Request Count and p95 panels; show logs; show a Jaeger trace.
+        </aside>
+      </section>
+
+      <section>
+        <h2>What to show in Grafana & Jaeger</h2>
+        <ul>
+          <li>Grafana panels: Request Count (rate), p95 latency, Time series of request rate</li>
+          <li>Logs: JSON fields (timestamp, method, path, status_code, duration)</li>
+          <li>Jaeger: select service, find recent trace, open and expand spans</li>
+        </ul>
+        <aside class="notes">
+          Logs & traces (40s): Point to one log entry and one trace span that shows the slow call or error.
+        </aside>
+      </section>
+
+      <section>
+        <h2>Key Takeaways & Next Steps</h2>
+        <ul>
+          <li>Metrics = what happened; Logs = who/when/context; Traces = where in the request path</li>
+          <li>Next: add Prometheus alerts, enrich traces with attributes, add dashboards/alerting rules</li>
+        </ul>
+        <aside class="notes">
+          Close (30s): Summarize in one sentence and invite questions / next steps.
+        </aside>
+      </section>
+
+      <section>
+        <h2>Resources</h2>
+        <ul>
+          <li>Repo: /home/pendulum/vibemonitor (README and simulate_traffic.py)</li>
+          <li>Commands cheat-sheet included in repo</li>
+        </ul>
+        <aside class="notes">
+          End: point to README and offer deeper follow-up sessions (alerting, instrumentation improvements).
+        </aside>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/reveal.js@4.5.0/dist/reveal.js"></script>
+  <script>
+    Reveal.initialize({
+      hash: true,
+      width: '100%',
+      height: '100%'
+    });
+  </script>
+</body>
+</html>
